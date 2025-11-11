@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio Slider</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow-x: hidden;
+            background: #0a0e27;
+        }
+
+        .portfolio-container {
+            height: 100vh;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Left Side - Logo Section */
+        .left-section {
+            width: 40%;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100vh;
+            z-index: 10;
+        }
+
+        .left-section::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(64, 123, 255, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .portfolio-header {
+            color: white;
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .logo-container {
+            width: 250px;
+            height: 250px;
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .logo-segment {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .logo-svg {
+            width: 80%;
+            height: 80%;
+        }
+
+        .logo-fill {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            transition: stroke-dashoffset 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .logo-fill.filled {
+            stroke-dashoffset: 0;
+        }
+
+        @keyframes fillWave {
+            0% {
+                stroke-dashoffset: 1000;
+            }
+            100% {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .company-name {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        .company-description {
+            color: rgba(255, 255, 255, 0.7);
+            text-align: center;
+            line-height: 1.6;
+            max-width: 400px;
+        }
+
+        /* Right Side - Portfolio Items */
+        .right-section {
+            width: 60%;
+            margin-left: 40%;
+            height: 100vh;
+            position: relative;
+        }
+
+        .portfolio-items {
+            position: relative;
+            height: 100%;
+        }
+
+        .portfolio-item {
+            position: absolute;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 60px;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.8s ease;
+            opacity: 0;
+            transform: translateY(100%);
+        }
+
+        .portfolio-item.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .portfolio-item.prev {
+            opacity: 0;
+            transform: translateY(-100%);
+        }
+
+        .portfolio-card {
+            width: 100%;
+            max-width: 800px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            transform: perspective(1000px) rotateY(-5deg);
+            transition: transform 0.3s ease;
+        }
+
+        .portfolio-card:hover {
+            transform: perspective(1000px) rotateY(0deg);
+        }
+
+        .device-mockup {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .phone-mockup, .tablet-mockup {
+            background: #1a1a1a;
+            border-radius: 30px;
+            padding: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .phone-mockup {
+            width: 200px;
+            height: 400px;
+        }
+
+        .tablet-mockup {
+            width: 400px;
+            height: 300px;
+        }
+
+        .screen {
+            width: 100%;
+            height: 100%;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .screen img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .portfolio-info {
+            color: white;
+            text-align: center;
+        }
+
+        .portfolio-title {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .portfolio-desc {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            line-height: 1.6;
+        }
+
+        .scroll-indicator {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            color: white;
+            font-size: 0.9rem;
+            opacity: 0.7;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .scroll-arrow {
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(10px); }
+        }
+
+        .progress-indicator {
+            position: fixed;
+            right: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 100;
+        }
+
+        .progress-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .progress-dot.active {
+            background: white;
+            transform: scale(1.5);
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 1024px) {
+            .left-section {
+                width: 100%;
+                height: auto;
+                position: relative;
+                padding: 40px 20px;
+            }
+
+            .right-section {
+                width: 100%;
+                margin-left: 0;
+            }
+
+            .portfolio-header {
+                font-size: 2rem;
+            }
+
+            .logo-container {
+                width: 180px;
+                height: 180px;
+            }
+
+            .company-name {
+                font-size: 1.8rem;
+            }
+
+            .portfolio-item {
+                padding: 30px 20px;
+            }
+
+            .device-mockup {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .tablet-mockup {
+                width: 280px;
+                height: 200px;
+            }
+
+            .phone-mockup {
+                width: 160px;
+                height: 320px;
+            }
+
+            .portfolio-title {
+                font-size: 1.5rem;
+            }
+
+            .portfolio-desc {
+                font-size: 1rem;
+            }
+
+            .progress-indicator {
+                bottom: 20px;
+                top: auto;
+                right: 50%;
+                transform: translateX(50%);
+                flex-direction: row;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="portfolio-container">
+        <!-- Left Section -->
+        <div class="left-section">
+            <h1 class="portfolio-header">Our Portfolio</h1>
+            
+            <div class="logo-container">
+                <div class="logo-segment">
+                    <svg class="logo-svg" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <!-- Gradients for smooth color transitions -->
+                            <linearGradient id="blueGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" style="stop-color:#6BA6F5;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#5B9FED;stop-opacity:1" />
+                            </linearGradient>
+                            <linearGradient id="orangeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" style="stop-color:#FF6B5A;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#FFAA88;stop-opacity:1" />
+                            </linearGradient>
+                            <linearGradient id="greenGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" style="stop-color:#88E876;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#A8F593;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                        
+                        <!-- Part 1: Blue Left Start -->
+                        <path id="part1" class="logo-fill" 
+                              d="M 20,195 Q 60,60 100,160" 
+                              stroke-width="45" stroke-linecap="round" fill="none" stroke="#E8E8E8"
+                              style="filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));"/>
+                        
+                        <!-- Part 2: Blue Left-Center Down -->
+                        <path id="part2" class="logo-fill" 
+                              d="M 100,160 Q 125,210 160,140" 
+                              stroke-width="45" stroke-linecap="round" fill="none" stroke="#E8E8E8"
+                              style="filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));"/>
+                        
+                        <!-- Part 3: Orange Top Rise -->
+                        <path id="part3" class="logo-fill" 
+                              d="M 160,140 Q 185,85 215,105" 
+                              stroke-width="42" stroke-linecap="round" fill="none" stroke="#E8E8E8"
+                              style="filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));"/>
+                        
+                        <!-- Part 4: Orange Top Curve -->
+                        <path id="part4" class="logo-fill" 
+                              d="M 215,105 Q 250,135 280,110" 
+                              stroke-width="42" stroke-linecap="round" fill="none" stroke="#E8E8E8"
+                              style="filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));"/>
+                        
+                        <!-- Part 5: Green Bottom Wave -->
+                        <path id="part5" class="logo-fill" 
+                              d="M 85,185 Q 125,220 170,185 Q 195,165 210,170" 
+                              stroke-width="38" stroke-linecap="round" fill="none" stroke="#E8E8E8"
+                              style="filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));"/>
+                        
+                        <!-- Part 6: Blue Right Extended -->
+                        <path id="part6" class="logo-fill" 
+                              d="M 280,110 Q 310,85 335,120 Q 360,155 380,185" 
+                              stroke-width="45" stroke-linecap="round" fill="none" stroke="#E8E8E8"
+                              style="filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));"/>
+                    </svg>
+                </div>
+            </div>
+
+            <h2 class="company-name">GURGLOBAL</h2>
+            <p class="company-description">
+                Lorem ipsum is simply dummy text of the printing and typesetting industry. Lorem ipsum has been the industry's standard dummy text ever since the 1500s.
+            </p>
+        </div>
+
+        <!-- Right Section -->
+        <div class="right-section">
+            <div class="portfolio-items" id="portfolioItems">
+                <!-- Portfolio items will be dynamically generated -->
+            </div>
+        </div>
+    </div>
+
+    <div class="progress-indicator" id="progressIndicator"></div>
+    
+    <div class="scroll-indicator">
+        <span>Scroll to explore</span>
+        <span class="scroll-arrow">↓</span>
+    </div>
+
+    <script>
+        // Portfolio data - easily customizable
+        const portfolios = [
+            {
+                title: "Guru Global E-Learning Platform",
+                description: "A comprehensive learning and teaching platform with interactive features and real-time collaboration tools.",
+                gradient: "linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%)"
+            },
+            {
+                title: "E-Commerce Solution",
+                description: "Modern shopping experience with seamless checkout and personalized recommendations.",
+                gradient: "linear-gradient(135deg, #f093fb 0%, #f5576c 50%, #ffd876 100%)"
+            },
+            {
+                title: "Healthcare Management",
+                description: "Digital health records and telemedicine platform for better patient care.",
+                gradient: "linear-gradient(135deg, #4facfe 0%, #00f2fe 50%, #43e97b 100%)"
+            },
+            {
+                title: "Financial Dashboard",
+                description: "Real-time analytics and reporting for smart financial decisions.",
+                gradient: "linear-gradient(135deg, #fa709a 0%, #fee140 50%, #30cfd0 100%)"
+            },
+            {
+                title: "Social Media App",
+                description: "Connect, share, and engage with your community in meaningful ways.",
+                gradient: "linear-gradient(135deg, #a8edea 0%, #fed6e3 50%, #d299c2 100%)"
+            },
+            {
+                title: "Analytics Platform",
+                description: "Data-driven insights and powerful analytics for business growth.",
+                gradient: "linear-gradient(135deg, #ff6b6b 0%, #feca57 50%, #48dbfb 100%)"
+            }
+        ];
+
+        const colors = [
+            ['#667eea', '#764ba2', '#f093fb'],
+            ['#f093fb', '#f5576c', '#ffd876'],
+            ['#4facfe', '#00f2fe', '#43e97b'],
+            ['#fa709a', '#fee140', '#30cfd0'],
+            ['#a8edea', '#fed6e3', '#d299c2'],
+            ['#ff6b6b', '#feca57', '#48dbfb']
+        ];
+
+        let currentIndex = 0;
+        let isScrolling = false;
+        let scrollTimeout;
+
+        // Generate portfolio items
+        function generatePortfolios() {
+            const container = document.getElementById('portfolioItems');
+            const progressContainer = document.getElementById('progressIndicator');
+            
+            portfolios.forEach((portfolio, index) => {
+                // Create portfolio item
+                const item = document.createElement('div');
+                item.className = `portfolio-item ${index === 0 ? 'active' : ''}`;
+                item.innerHTML = `
+                    <div class="portfolio-card" style="background: ${portfolio.gradient}">
+                        <div class="device-mockup">
+                            <div class="phone-mockup">
+                                <div class="screen">
+                                    <div style="background: linear-gradient(135deg, ${colors[index][0]}, ${colors[index][1]}); height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem; padding: 20px; text-align: center;">
+                                        ${portfolio.title.split(' ')[0]}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tablet-mockup">
+                                <div class="screen">
+                                    <div style="background: linear-gradient(135deg, ${colors[index][1]}, ${colors[index][2]}); height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.5rem; padding: 30px; text-align: center;">
+                                        Dashboard View
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="portfolio-info">
+                            <h3 class="portfolio-title">${portfolio.title}</h3>
+                            <p class="portfolio-desc">${portfolio.description}</p>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(item);
+
+                // Create progress dot
+                const dot = document.createElement('div');
+                dot.className = `progress-dot ${index === 0 ? 'active' : ''}`;
+                dot.addEventListener('click', () => goToSlide(index));
+                progressContainer.appendChild(dot);
+            });
+        }
+
+        // Update logo colors with smooth water-filling animation
+        function updateLogo(index) {
+            // Get all 6 parts of the logo
+            const parts = [
+                document.getElementById('part1'),
+                document.getElementById('part2'),
+                document.getElementById('part3'),
+                document.getElementById('part4'),
+                document.getElementById('part5'),
+                document.getElementById('part6')
+            ];
+            
+            // Define color for each part matching the logo design
+            const partColors = [
+                '#5B9FED', // Part 1 - Blue (left start)
+                '#5B9FED', // Part 2 - Blue (left-center)
+                '#FF7A5C', // Part 3 - Orange (top rise)
+                '#FF8866', // Part 4 - Orange (top curve)
+                '#7FDB6E', // Part 5 - Green (bottom wave)
+                '#5B9FED'  // Part 6 - Blue (right extended)
+            ];
+            
+            // Animate parts with water-filling effect
+            parts.forEach((part, i) => {
+                if (part) {
+                    // Calculate the length of the path
+                    const length = part.getTotalLength();
+                    
+                    if (i <= index) {
+                        // Fill this part with animation
+                        part.style.strokeDasharray = length;
+                        part.style.strokeDashoffset = length;
+                        part.style.stroke = partColors[i];
+                        
+                        // Trigger animation with delay for cascade effect
+                        setTimeout(() => {
+                            part.style.transition = 'stroke-dashoffset 1s ease-in-out';
+                            part.style.strokeDashoffset = '0';
+                        }, i * 150); // Stagger animation
+                    } else {
+                        // Empty this part (reverse animation)
+                        part.style.strokeDasharray = length;
+                        part.style.stroke = '#E8E8E8';
+                        part.style.transition = 'stroke-dashoffset 0.8s ease-in-out, stroke 0.3s ease';
+                        part.style.strokeDashoffset = length;
+                    }
+                }
+            });
+        }
+
+        // Navigate to specific slide
+        function goToSlide(index) {
+            if (index < 0 || index >= portfolios.length || index === currentIndex) return;
+            
+            const items = document.querySelectorAll('.portfolio-item');
+            const dots = document.querySelectorAll('.progress-dot');
+            
+            items[currentIndex].classList.remove('active');
+            items[currentIndex].classList.add('prev');
+            dots[currentIndex].classList.remove('active');
+            
+            setTimeout(() => {
+                items[currentIndex].classList.remove('prev');
+            }, 800);
+            
+            currentIndex = index;
+            items[currentIndex].classList.add('active');
+            dots[currentIndex].classList.add('active');
+            
+            updateLogo(currentIndex);
+        }
+
+        // Handle scroll
+        function handleScroll(event) {
+            if (isScrolling) return;
+            
+            isScrolling = true;
+            clearTimeout(scrollTimeout);
+            
+            const delta = event.deltaY || event.detail || event.wheelDelta;
+            
+            if (delta > 0 && currentIndex < portfolios.length - 1) {
+                goToSlide(currentIndex + 1);
+            } else if (delta < 0 && currentIndex > 0) {
+                goToSlide(currentIndex - 1);
+            }
+            
+            scrollTimeout = setTimeout(() => {
+                isScrolling = false;
+            }, 1000);
+        }
+
+        // Touch handling for mobile
+        let touchStartY = 0;
+        let touchEndY = 0;
+
+        function handleTouchStart(event) {
+            touchStartY = event.touches[0].clientY;
+        }
+
+        function handleTouchEnd(event) {
+            touchEndY = event.changedTouches[0].clientY;
+            handleSwipe();
+        }
+
+        function handleSwipe() {
+            const swipeDistance = touchStartY - touchEndY;
+            
+            if (Math.abs(swipeDistance) > 50) {
+                if (swipeDistance > 0 && currentIndex < portfolios.length - 1) {
+                    goToSlide(currentIndex + 1);
+                } else if (swipeDistance < 0 && currentIndex > 0) {
+                    goToSlide(currentIndex - 1);
+                }
+            }
+        }
+
+        // Keyboard navigation
+        function handleKeyboard(event) {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+                if (currentIndex < portfolios.length - 1) {
+                    goToSlide(currentIndex + 1);
+                }
+            } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+                if (currentIndex > 0) {
+                    goToSlide(currentIndex - 1);
+                }
+            }
+        }
+
+        // Initialize
+        generatePortfolios();
+        updateLogo(0);
+
+        // Event listeners
+        window.addEventListener('wheel', handleScroll, { passive: true });
+        window.addEventListener('touchstart', handleTouchStart, { passive: true });
+        window.addEventListener('touchend', handleTouchEnd, { passive: true });
+        window.addEventListener('keydown', handleKeyboard);
+    </script>
+</body>
+</html>
