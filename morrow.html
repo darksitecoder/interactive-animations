@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Property Listing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        .property-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .property-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .property-image {
+            transition: transform 0.5s ease;
+        }
+
+        .property-card:hover .property-image {
+            transform: scale(1.1);
+        }
+
+        .heart-btn {
+            transition: all 0.3s ease;
+        }
+
+        .heart-btn:hover {
+            transform: scale(1.2);
+        }
+
+        .heart-btn.active {
+            color: #ef4444;
+            fill: #ef4444;
+        }
+
+        .map-container {
+            position: sticky;
+            top: 20px;
+            height: calc(100vh - 40px);
+        }
+
+        .map-marker {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .map-marker:hover {
+            transform: scale(1.3);
+            z-index: 10;
+        }
+
+        .map-marker.active {
+            transform: scale(1.4);
+            z-index: 100;
+        }
+
+        .marker-popup {
+            position: absolute;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+            padding: 0;
+            width: 280px;
+            z-index: 1000;
+            animation: popupSlide 0.3s ease;
+            overflow: hidden;
+        }
+
+        .marker-popup::before {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 10px solid white;
+        }
+
+        .popup-close {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            transition: all 0.3s ease;
+        }
+
+        .popup-close:hover {
+            background: rgba(0, 0, 0, 0.8);
+            transform: rotate(90deg);
+        }
+
+        @keyframes popupSlide {
+            from {
+                opacity: 0;
+                transform: translateY(-20px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 5px;
+            background: #d1d5db;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #059669;
+            cursor: pointer;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #059669;
+            cursor: pointer;
+        }
+
+        .pagination-btn {
+            transition: all 0.3s ease;
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+        }
+
+        .pagination-btn.active {
+            background: #059669;
+            color: white;
+        }
+
+        @media (max-width: 1024px) {
+            .map-container {
+                position: relative;
+                height: 400px;
+                top: 0;
+            }
+        }
+
+        .image-gallery {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .image-count {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 10;
+        }
+
+        select, input {
+            transition: all 0.3s ease;
+        }
+
+        select:focus, input:focus {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.2);
+        }
+
+        .map-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 999;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .map-overlay.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header with Filters -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-3">
+                <!-- Search Location -->
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="searchLocation" 
+                        placeholder="Search Location" 
+                        class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    >
+                    <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                </div>
+
+                <!-- Status Filter -->
+                <select id="statusFilter" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="all">All Statues</option>
+                    <option value="For Sale">For Sale</option>
+                    <option value="For Rent">For Rent</option>
+                </select>
+
+                <!-- Category Filter -->
+                <select id="categoryFilter" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="all">All Categories</option>
+                    <option value="House">House</option>
+                    <option value="Apartment">Apartment</option>
+                    <option value="Villa">Villa</option>
+                    <option value="Penthouse">Penthouse</option>
+                </select>
+
+                <!-- BHK Type Filter -->
+                <select id="bhkFilter" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="all">BHK Type</option>
+                    <option value="1">1 BHK</option>
+                    <option value="2">2 BHK</option>
+                    <option value="3">3 BHK</option>
+                    <option value="4">4 BHK</option>
+                    <option value="5">5+ BHK</option>
+                </select>
+
+                <!-- Apartment Type -->
+                <select id="apartmentFilter" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="all">Apartment</option>
+                    <option value="Studio">Studio</option>
+                    <option value="Duplex">Duplex</option>
+                    <option value="Triplex">Triplex</option>
+                </select>
+
+                <!-- Price Range -->
+                <div class="relative">
+                    <div class="flex items-center justify-between px-4 py-2 border border-gray-300 rounded-lg bg-white">
+                        <span class="text-sm text-gray-600">$<span id="minPrice">100</span></span>
+                        <span class="text-sm font-semibold text-emerald-600">Price</span>
+                        <span class="text-sm text-gray-600">$<span id="maxPrice">100000</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Price Range Sliders -->
+            <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="text-sm text-gray-600">Min Price: $<span id="minPriceDisplay">100</span></label>
+                    <input type="range" id="minPriceSlider" min="100" max="100000" value="100" step="100" class="slider w-full mt-2">
+                </div>
+                <div>
+                    <label class="text-sm text-gray-600">Max Price: $<span id="maxPriceDisplay">100000</span></label>
+                    <input type="range" id="maxPriceSlider" min="100" max="100000" value="100000" step="100" class="slider w-full mt-2">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Map Overlay -->
+    <div id="mapOverlay" class="map-overlay" onclick="closeMarkerPopup()"></div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Property Cards Section -->
+            <div class="lg:col-span-2">
+                <div id="propertyGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Properties will be loaded here -->
+                </div>
+
+                <!-- Pagination -->
+                <div id="pagination" class="flex justify-center items-center gap-2 mt-8 flex-wrap">
+                    <!-- Pagination will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Map Section -->
+            <div class="lg:col-span-1">
+                <div class="map-container bg-white rounded-lg shadow-lg overflow-hidden">
+                    <div id="map" class="w-full h-full relative bg-gradient-to-br from-emerald-50 to-teal-100">
+                        <!-- Canada Map -->
+                        <img src="https://api.mapbox.com/styles/v1/mapbox/streets-v11/static/-95.7129,56.1304,3,0/800x1200@2x?access_token=pk.eyJ1IjoibWFwYm94IiwiYSI6ImNpejY4NXVycTA2emYycXBndHRqcmZ3N3gifQ.rJcFIG214AriISLbB6B5aw" 
+                             alt="Canada Map" 
+                             class="w-full h-full object-cover">
+                        <div id="mapMarkers" class="absolute inset-0">
+                            <!-- Markers will be added here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Property Data - Using Canadian cities coordinates
+        const canadianCities = [
+            { name: 'Toronto', lat: 43.6532, lng: -79.3832 },
+            { name: 'Vancouver', lat: 49.2827, lng: -123.1207 },
+            { name: 'Montreal', lat: 45.5017, lng: -73.5673 },
+            { name: 'Calgary', lat: 51.0447, lng: -114.0719 },
+            { name: 'Ottawa', lat: 45.4215, lng: -75.6972 },
+            { name: 'Edmonton', lat: 53.5461, lng: -113.4938 },
+            { name: 'Quebec City', lat: 46.8139, lng: -71.2080 },
+            { name: 'Winnipeg', lat: 49.8951, lng: -97.1384 }
+        ];
+
+        const properties = Array.from({ length: 50 }, (_, i) => {
+            const city = canadianCities[i % canadianCities.length];
+            const latOffset = (Math.random() - 0.5) * 0.5;
+            const lngOffset = (Math.random() - 0.5) * 0.5;
+            
+            return {
+                id: i + 1,
+                title: ['Gorgeous House For Rent', 'Luxury Family Home', 'Modern Villa Estate', 'Cozy Apartment', 'Penthouse Suite'][i % 5],
+                price: Math.floor(Math.random() * 90000) + 5000,
+                address: `${Math.floor(Math.random() * 9999) + 1000} ${city.name} Street, ${city.name}, Canada`,
+                beds: [2, 3, 4, 5][Math.floor(Math.random() * 4)],
+                baths: [1, 2, 3][Math.floor(Math.random() * 3)],
+                area: Math.floor(Math.random() * 500) + 200,
+                images: 8,
+                status: ['For Sale', 'For Rent'][Math.floor(Math.random() * 2)],
+                category: ['House', 'Apartment', 'Villa', 'Penthouse'][Math.floor(Math.random() * 4)],
+                lat: city.lat + latOffset,
+                lng: city.lng + lngOffset,
+                city: city.name
+            };
+        });
+
+        let filteredProperties = [...properties];
+        let currentPage = 1;
+        const propertiesPerPage = 20;
+        let favorites = new Set();
+        let activeMarkerId = null;
+
+        // Filter Elements
+        const searchLocation = document.getElementById('searchLocation');
+        const statusFilter = document.getElementById('statusFilter');
+        const categoryFilter = document.getElementById('categoryFilter');
+        const bhkFilter = document.getElementById('bhkFilter');
+        const apartmentFilter = document.getElementById('apartmentFilter');
+        const minPriceSlider = document.getElementById('minPriceSlider');
+        const maxPriceSlider = document.getElementById('maxPriceSlider');
+        const minPriceDisplay = document.getElementById('minPriceDisplay');
+        const maxPriceDisplay = document.getElementById('maxPriceDisplay');
+        const minPrice = document.getElementById('minPrice');
+        const maxPrice = document.getElementById('maxPrice');
+
+        // Price Slider Updates
+        minPriceSlider.addEventListener('input', (e) => {
+            const value = e.target.value;
+            minPriceDisplay.textContent = value;
+            minPrice.textContent = value;
+            if (parseInt(value) > parseInt(maxPriceSlider.value)) {
+                maxPriceSlider.value = value;
+                maxPriceDisplay.textContent = value;
+                maxPrice.textContent = value;
+            }
+            filterProperties();
+        });
+
+        maxPriceSlider.addEventListener('input', (e) => {
+            const value = e.target.value;
+            maxPriceDisplay.textContent = value;
+            maxPrice.textContent = value;
+            if (parseInt(value) < parseInt(minPriceSlider.value)) {
+                minPriceSlider.value = value;
+                minPriceDisplay.textContent = value;
+                minPrice.textContent = value;
+            }
+            filterProperties();
+        });
+
+        // Filter Event Listeners
+        searchLocation.addEventListener('input', filterProperties);
+        statusFilter.addEventListener('change', filterProperties);
+        categoryFilter.addEventListener('change', filterProperties);
+        bhkFilter.addEventListener('change', filterProperties);
+        apartmentFilter.addEventListener('change', filterProperties);
+
+        // Filter Properties Function
+        function filterProperties() {
+            const location = searchLocation.value.toLowerCase();
+            const status = statusFilter.value;
+            const category = categoryFilter.value;
+            const bhk = bhkFilter.value;
+            const minPriceValue = parseInt(minPriceSlider.value);
+            const maxPriceValue = parseInt(maxPriceSlider.value);
+
+            filteredProperties = properties.filter(property => {
+                const matchLocation = !location || 
+                    property.title.toLowerCase().includes(location) || 
+                    property.address.toLowerCase().includes(location) ||
+                    property.city.toLowerCase().includes(location);
+                const matchStatus = status === 'all' || property.status === status;
+                const matchCategory = category === 'all' || property.category === category;
+                const matchBHK = bhk === 'all' || property.beds.toString() === bhk;
+                const matchPrice = property.price >= minPriceValue && property.price <= maxPriceValue;
+
+                return matchLocation && matchStatus && matchCategory && matchBHK && matchPrice;
+            });
+
+            currentPage = 1;
+            renderProperties();
+            renderPagination();
+            renderMapMarkers();
+            closeMarkerPopup();
+        }
+
+        // Render Properties
+        function renderProperties() {
+            const propertyGrid = document.getElementById('propertyGrid');
+            const startIndex = (currentPage - 1) * propertiesPerPage;
+            const endIndex = startIndex + propertiesPerPage;
+            const currentProperties = filteredProperties.slice(startIndex, endIndex);
+
+            propertyGrid.innerHTML = currentProperties.map(property => `
+                <div class="property-card bg-white rounded-lg shadow-md overflow-hidden fade-in">
+                    <div class="image-gallery relative h-64 overflow-hidden bg-gray-200">
+                        <img src="https://images.unsplash.com/photo-${1600596542815 + property.id}?w=800&h=600&fit=crop" 
+                             alt="${property.title}" 
+                             class="property-image w-full h-full object-cover"
+                             onerror="this.src='https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800&h=600&fit=crop'">
+                        <button onclick="toggleFavorite(${property.id})" 
+                                class="heart-btn absolute top-4 right-4 bg-white rounded-full p-2 shadow-lg ${favorites.has(property.id) ? 'active' : ''}">
+                            <i class="fas fa-heart text-xl"></i>
+                        </button>
+                        <div class="image-count">
+                            <i class="fas fa-camera mr-1"></i>${property.images}
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">${property.title}</h3>
+                        <p class="text-2xl font-bold text-orange-500 mb-3">CAD $${property.price.toLocaleString()}</p>
+                        <div class="flex items-center text-gray-600 text-sm mb-4">
+                            <i class="fas fa-map-marker-alt mr-2"></i>
+                            <span>${property.address}</span>
+                        </div>
+                        <div class="flex items-center gap-6 text-gray-700">
+                            <div class="flex items-center">
+                                <i class="fas fa-bed text-emerald-600 mr-2"></i>
+                                <span>${property.beds} Beds</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-bath text-emerald-600 mr-2"></i>
+                                <span>${property.baths} Baths</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-ruler-combined text-emerald-600 mr-2"></i>
+                                <span>${property.area} M²</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Render Pagination
+        function renderPagination() {
+            const pagination = document.getElementById('pagination');
+            const totalPages = Math.ceil(filteredProperties.length / propertiesPerPage);
+
+            if (totalPages <= 1) {
+                pagination.innerHTML = '';
+                return;
+            }
+
+            let paginationHTML = `
+                <button onclick="changePage(${currentPage - 1})" 
+                        ${currentPage === 1 ? 'disabled' : ''} 
+                        class="pagination-btn px-4 py-2 bg-emerald-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            `;
+
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                    paginationHTML += `
+                        <button onclick="changePage(${i})" 
+                                class="pagination-btn px-4 py-2 rounded-lg ${i === currentPage ? 'active' : 'bg-white hover:bg-emerald-50 text-gray-700'}">
+                            ${i}
+                        </button>
+                    `;
+                } else if (i === currentPage - 3 || i === currentPage + 3) {
+                    paginationHTML += `<span class="px-2">...</span>`;
+                }
+            }
+
+            paginationHTML += `
+                <button onclick="changePage(${currentPage + 1})" 
+                        ${currentPage === totalPages ? 'disabled' : ''} 
+                        class="pagination-btn px-4 py-2 bg-emerald-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            `;
+
+            pagination.innerHTML = paginationHTML;
+        }
+
+        // Render Map Markers
+        function renderMapMarkers() {
+            const mapMarkers = document.getElementById('mapMarkers');
+            const startIndex = (currentPage - 1) * propertiesPerPage;
+            const endIndex = startIndex + propertiesPerPage;
+            const currentProperties = filteredProperties.slice(startIndex, endIndex);
+
+            // Canada map bounds: lat from ~42 to ~83, lng from ~-141 to ~-52
+            const latMin = 42, latMax = 70;
+            const lngMin = -141, lngMax = -52;
+
+            mapMarkers.innerHTML = currentProperties.map(property => {
+                const x = ((property.lng - lngMin) / (lngMax - lngMin)) * 100;
+                const y = ((latMax - property.lat) / (latMax - latMin)) * 100;
+
+                return `
+                    <div class="map-marker ${activeMarkerId === property.id ? 'active' : ''}" 
+                         id="marker-${property.id}"
+                         style="left: ${x}%; top: ${y}%; position: absolute; transform: translate(-50%, -50%);"
+                         onclick="toggleMarkerPopup(${property.id}, event)">
+                        <div class="bg-emerald-600 text-white rounded-full w-10 h-10 flex items-center justify-center shadow-lg border-2 border-white hover:bg-emerald-700">
+                            <i class="fas fa-home"></i>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Toggle Marker Popup (ON CLICK)
+        function toggleMarkerPopup(id, event) {
+            event.stopPropagation();
+            
+            if (activeMarkerId === id) {
+                closeMarkerPopup();
+                return;
+            }
+
+            const property = properties.find(p => p.id === id);
+            const marker = event.currentTarget;
+            const rect = marker.getBoundingClientRect();
+            const mapRect = document.getElementById('map').getBoundingClientRect();
+
+            closeMarkerPopup();
+
+            activeMarkerId = id;
+            marker.classList.add('active');
+
+            const popup = document.createElement('div');
+            popup.id = 'activePopup';
+            popup.className = 'marker-popup';
+            popup.style.left = `${rect.left - mapRect.left - 120}px`;
+            popup.style.top = `${rect.top - mapRect.top - 280}px`;
+
+            popup.innerHTML = `
+                <div class="popup-close" onclick="closeMarkerPopup()">
+                    <i class="fas fa-times text-xs"></i>
+                </div>
+                <img src="https://images.unsplash.com/photo-${1600596542815 + property.id}?w=400&h=200&fit=crop" 
+                     alt="${property.title}" 
+                     class="w-full h-40 object-cover"
+                     onerror="this.src='https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=400&h=200&fit=crop'">
+                <div class="p-4">
+                    <h4 class="font-bold text-base mb-2">${property.title}</h4>
+                    <p class="text-orange-500 font-bold text-xl mb-2">CAD $${property.price.toLocaleString()}</p>
+                    <div class="flex items-center text-gray-600 text-xs mb-3">
+                        <i class="fas fa-map-marker-alt mr-1"></i>
+                        <span class="truncate">${property.city}, Canada</span>
+                    </div>
+                    <div class="flex items-center gap-4 text-sm text-gray-700">
+                        <span><i class="fas fa-bed text-emerald-600 mr-1"></i>${property.beds} Beds</span>
+                        <span><i class="fas fa-bath text-emerald-600 mr-1"></i>${property.baths} Baths</span>
+                        <span><i class="fas fa-ruler-combined text-emerald-600 mr-1"></i>${property.area} M²</span>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('map').appendChild(popup);
+            document.getElementById('mapOverlay').classList.add('active');
+
+            popup.onclick = (e) => e.stopPropagation();
+        }
+
+        // Close Marker Popup
+        function closeMarkerPopup() {
+            const popup = document.getElementById('activePopup');
+            if (popup) popup.remove();
+            
+            if (activeMarkerId) {
+                const marker = document.getElementById(`marker-${activeMarkerId}`);
+                if (marker) marker.classList.remove('active');
+                activeMarkerId = null;
+            }
+            
+            document.getElementById('mapOverlay').classList.remove('active');
+        }
+
+        // Toggle Favorite
+        function toggleFavorite(id) {
+            if (favorites.has(id)) {
+                favorites.delete(id);
+            } else {
+                favorites.add(id);
+            }
+            renderProperties();
+        }
+
+        // Change Page
+        function changePage(page) {
+            const totalPages = Math.ceil(filteredProperties.length / propertiesPerPage);
+            if (page < 1 || page > totalPages) return;
+            
+            currentPage = page;
+            renderProperties();
+            renderPagination();
+            renderMapMarkers();
+            closeMarkerPopup();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Initial Render
+        renderProperties();
+        renderPagination();
+        renderMapMarkers();
+    </script>
+</body>
+</html>
